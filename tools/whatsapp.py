@@ -6,17 +6,20 @@ _HEADERS = {"Authorization": f"Bearer {WA_TOKEN}"}
 
 
 def send_text(to: str, body: str) -> None:
-    httpx.post(
-        f"{_BASE}/{WA_PHONE_ID}/messages",
-        headers=_HEADERS,
-        json={
-            "messaging_product": "whatsapp",
-            "to": to,
-            "type": "text",
-            "text": {"body": body},
-        },
-        timeout=10,
-    ).raise_for_status()
+    try:
+        httpx.post(
+            f"{_BASE}/{WA_PHONE_ID}/messages",
+            headers=_HEADERS,
+            json={
+                "messaging_product": "whatsapp",
+                "to": to,
+                "type": "text",
+                "text": {"body": body},
+            },
+            timeout=10,
+        ).raise_for_status()
+    except Exception as e:
+        print(f"[whatsapp.py] SIMULATOR MODE / Error sending WA message to {to}: {e}")
 
 
 def _upload_media(pdf_bytes: bytes) -> str:

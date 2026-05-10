@@ -20,7 +20,7 @@ graph TD
     end
 
     subgraph Phase 4
-        Agent4[Agent 4: Reconciliation<br/><i>Vision AI, Payment Entry</i>]:::pending
+        Agent4[Agent 4: Reconciliation<br/><i>Vision AI, Payment Entry</i>]:::completed
     end
 
     Client -->|Inbound Message| Webhook(FastAPI Webhook)

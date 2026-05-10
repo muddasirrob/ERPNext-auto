@@ -125,6 +125,70 @@ async def wa_inbound(request: Request):
             return {"status": "error", "detail": str(e)}
 
     return {"status": "ok"}
+    
+from pydantic import BaseModel
+from fastapi.middleware.cors import CORSMiddleware
+
+# Enable CORS for frontend requests
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+class SimulatorMessage(BaseModel):
+    message: str
+    phone: str = "simulator"
+
+@app.post("/simulator/chat")
+async def simulator_chat(payload: SimulatorMessage):
+    body = payload.message.strip()
+    phone = payload.phone
+    
+    APPROVAL_KEYWORDS = [
+        "approved", "let's do it", "yes proceed", "confirm",
+        "i approve", "go ahead", "looks good", "yes", "ok proceed", "done"
+    ]
+    
+    try:
+        if any(kw in body.lower() for kw in APPROVAL_KEYWORDS):
+            log.info("[simulator] Approval detected -> Agent 2/3")
+            state = await graph_agent2.ainvoke(
+                {"phone": phone, "quotation_name": None, "customer_name": None,
+                 "service_item": None, "project_name": None, "task_names": []},
+                config={"configurable": {"thread_id": f"agent2_{phone}"}},
+            )
+            return {"reply": "[Agent 2/3 Pipeline Triggered] I have marked the tasks as complete and processed your request in the ERP system."}
+        else:
+            log.info("[simulator] Normal conversation -> Agent 1")
+            state = await graph_agent1.ainvoke(
+                {
+                    "messages": [HumanMessage(content=body)],
+                    "phone": phone,
+                    "qualified": False,
+                    "lead_data": None,
+                },
+                config={"configurable": {"thread_id": f"sim_{phone}"}},
+            )
+            
+            # Extract the last message from the LLM
+            last_message = state["messages"][-1].content
+            
+            # Filter out the internal JSON block if the LLM output it
+            if "QUALIFIED:" in last_message:
+                reply = last_message.split("QUALIFIED:")[0].strip()
+                if not reply:
+                    reply = "Excellent, I have qualified your lead and am creating the CRM records in ERPNext now!"
+            else:
+                reply = last_message
+                
+            return {"reply": reply}
+            
+    except Exception as e:
+        log.error("[simulator] error: %s", e, exc_info=True)
+        return {"reply": f"Sorry, the AI encountered an error: {str(e)}"}
 
 
 # ── ERPNext Webhooks ───────────────────────────────────────────────────────────

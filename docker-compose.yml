@@ -27,5 +27,16 @@ services:
     depends_on:
       - mongodb
 
+  # ── Vite Frontend ─────────────────────────────────────────────────────────────
+  frontend:
+    build: ./frontend
+    container_name: erpnext-auto-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_URL=http://localhost:10000
+
 volumes:
   mongo_data:
+
